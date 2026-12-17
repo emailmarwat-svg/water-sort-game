@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff7ed">
+  <link rel="icon" href="data:,">
+  <title>Color Pour — Water Sort Puzzle</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: ui-rounded, "Avenir Next", Avenir, system-ui, sans-serif;
+      color: #28223b;
+      background: #fff7ed;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --ink: #28223b;
+      --muted: #827c91;
+      --pink: #f66e91;
+      --purple: #8174e9;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      background:
+        radial-gradient(ellipse at 10% 12%, #ffe6da 0, transparent 30%),
+        radial-gradient(ellipse at 92% 84%, #e9e5ff 0, transparent 28%),
+        #fffaf4;
+    }
+
+    button { font: inherit; }
+
+    .page {
+      width: min(100% - 32px, 920px);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 26px 0 30px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 850;
+      font-size: 15px;
+      letter-spacing: -.03em;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      color: white;
+      background: linear-gradient(145deg, #f88d9f, #a18aec);
+      box-shadow: 0 5px 12px #967be544;
+      font-size: 19px;
+    }
+
+    .level-pill {
+      border: 1px solid #eee6de;
+      border-radius: 999px;
+      padding: 7px 12px;
+      background: #ffffffb8;
+      color: #716b80;
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    main {
+      width: 100%;
+      margin: auto;
+      padding: 42px 0 30px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(32px, 7vw, 52px);
+      font-weight: 850;
+      line-height: 1.08;
+      letter-spacing: -.055em;
+    }
+
+    h1 span {
+      color: var(--pink);
+      background: linear-gradient(90deg, #f56e91, #a17ce9);
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      margin: 13px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .score-card {
+      width: min(100%, 370px);
+      margin: 30px auto 28px;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border: 1px solid #f0e9e2;
+      border-radius: 17px;
+      background: #ffffffc9;
+      box-shadow: 0 7px 24px #4e38520a;
+    }
+
+    .score-label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+    }
+
+    .score-number {
+      min-width: 35px;
+      color: var(--ink);
+      font-size: 21px;
+      font-weight: 850;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .score-divider {
+      width: 1px;
+      height: 26px;
+      margin: 0 13px;
+      background: #eee8e2;
+    }
+
+    .board {
+      width: min(100%, 720px);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      align-items: end;
+      justify-items: center;
+      gap: clamp(8px, 2.8vw, 22px);
+      padding: 16px 3px 20px;
+    }
+
+    .tube {
+      position: relative;
+      width: clamp(42px, 9.2vw, 72px);
+      height: clamp(138px, 31vw, 218px);
+      padding: 6px;
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: stretch;
+      overflow: hidden;
+      border: 3px solid #b7acc7;
+      border-top: 0;
+      border-radius: 0 0 22px 22px;
+      background: #fffefa9e;
+      box-shadow: inset 0 5px 8px #ffffffa6, 0 9px 16px #40305213;
+      cursor: pointer;
+      transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .tube::before {
+      position: absolute;
+      top: 0;
+      right: -3px;
+      left: -3px;
+      height: 5px;
+      border-radius: 4px;
+      background: #b7acc7;
+      content: "";
+    }
+
+    .tube:hover { transform: translateY(-4px); }
+    .tube:focus-visible { outline: 3px solid #8174e9; outline-offset: 5px; }
+
+    .tube.selected {
+      transform: translateY(-11px);
+      border-color: var(--purple);
+      box-shadow: 0 11px 22px #8174e944;
+    }
+    .tube.selected::before { background: var(--purple); }
+
+    .tube.invalid { animation: nudge .25s ease; }
+
+    .layer {
+      position: relative;
+      flex: 0 0 25%;
+      width: 100%;
+      border-top: 1px solid #ffffff48;
+      transition: background-color .2s ease;
+    }
+
+    .layer:first-child { border-radius: 0 0 12px 12px; }
+    .layer:last-child { border-top: 0; }
+    .layer:not(.empty)::after {
+      position: absolute;
+      top: 2px;
+      left: 12%;
+      width: 18%;
+      height: 65%;
+      border-radius: 999px;
+      background: #ffffff38;
+      content: "";
+    }
+
+    .tube-number {
+      position: absolute;
+      bottom: -23px;
+      left: 50%;
+      color: #a39baa;
+      font-size: 11px;
+      font-weight: 700;
+      transform: translateX(-50%);
+    }
+
+    .message {
+      min-height: 26px;
+      margin: 0 auto;
+      color: #777188;
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .message.won { color: #6858ce; }
+
+    .controls {
+      margin-top: 20px;
+      display: flex;
+      justify-content: center;
+      gap: 11px;
+    }
+
+    .control {
+      min-width: 116px;
+      padding: 12px 17px;
+      border: 1px solid #e9e1db;
+      border-radius: 13px;
+      background: #fff;
+      color: #514a61;
+      box-shadow: 0 4px 10px #493b4e0b;
+      font-size: 13px;
+      font-weight: 750;
+      cursor: pointer;
+      transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+    }
+
+    .control:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 7px 15px #493b4e17;
+    }
+
+    .control:focus-visible { outline: 3px solid #8174e9; outline-offset: 3px; }
+    .control:disabled { opacity: .45; cursor: not-allowed; }
+    .control.primary {
+      border-color: transparent;
+      background: linear-gradient(110deg, #f47e9b, #9a7fea);
+      color: white;
+      box-shadow: 0 6px 15px #b277d933;
+    }
+
+    footer {
+      margin-top: auto;
+      color: #aaa3ad;
+      font-size: 11px;
+      text-align: center;
+    }
+
+    @keyframes nudge {
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    @media (max-width: 560px) {
+      .page { width: min(100% - 24px, 430px); padding-top: 16px; }
+      main { padding: 38px 0 24px; }
+      .subtitle { margin-top: 9px; font-size: 14px; }
+      .score-card { margin: 23px auto 25px; padding: 10px 15px; }
+      .board {
+        width: min(100%, 340px);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        row-gap: 33px;
+        padding: 12px 0 27px;
+      }
+      .tube {
+        width: clamp(57px, 17vw, 70px);
+        height: clamp(145px, 43vw, 174px);
+      }
+      .controls { gap: 8px; }
+      .control { min-width: 0; padding: 12px 13px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div class="brand"><div class="brand-icon" aria-hidden="true">◉</div> Color Pour</div>
+      <div class="level-pill">Puzzle 01</div>
+    </header>
+
+    <main>
+      <h1>Pour a little <span>joy.</span></h1>
+      <p class="subtitle">Sort each color into its own tube.<br>Tap a tube, then another to pour.</p>
+
+      <section class="score-card" aria-label="Game statistics">
+        <span class="score-label">Moves</span>
+        <span class="score-number" id="move-count" aria-live="polite">0</span>
+        <span class="score-divider" aria-hidden="true"></span>
+        <span class="score-label">Colors</span>
+        <span class="score-number">4</span>
+      </section>
+
+      <section class="board" id="board" aria-label="Puzzle tubes"></section>
+      <p class="message" id="message" role="status" aria-live="polite">Choose a tube to get started!</p>
+
+      <div class="controls">
+        <button class="control" id="undo" type="button" disabled>↶&nbsp; Undo</button>
+        <button class="control" id="restart" type="button">↻&nbsp; Restart</button>
+        <button class="control primary" id="new-game" type="button">New puzzle&nbsp; ✦</button>
+      </div>
+    </main>
+
+    <footer>Take your time. There’s always a way through.</footer>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const CAPACITY = 4;
+      const COLORS = ["#ff758f", "#ffbd4a", "#48c6a5", "#8d7af5"];
+      const boardElement = document.querySelector("#board");
+      const moveElement = document.querySelector("#move-count");
+      const messageElement = document.querySelector("#message");
+      const undoButton = document.querySelector("#undo");
+      let tubes = [];
+      let initialTubes = [];
+      let selectedTube = null;
+      let moveCount = 0;
+      let history = [];
+      let hasWon = false;
+
+      const copyTubes = (board) => board.map((tube) => [...tube]);
+
+      function topRunLength(tube) {
+        if (tube.length === 0) return 0;
+        const color = tube[tube.length - 1];
+        let length = 0;
+        for (let i = tube.length - 1; i >= 0 && tube[i] === color; i -= 1) length += 1;
+        return length;
+      }
+
+      function makePuzzle() {
+        const board = COLORS.map((color) => Array(CAPACITY).fill(color));
+        board.push([], []);
+
+        // Reverse legal pours from a solved board; each scramble step has a known undoing pour.
+        for (let step = 0; step < 32; step += 1) {
+          const options = [];
+          for (let from = 0; from < board.length; from += 1) {
+            const runLength = topRunLength(board[from]);
+            if (runLength === 0) continue;
+            for (let to = 0; to < board.length; to += 1) {
+              if (from === to) continue;
+              const room = CAPACITY - board[to].length;
+              if (room < 1) continue;
+              const canMove = Math.min(room, runLength - 1);
+              for (let amount = 1; amount <= canMove; amount += 1) {
+                options.push({ from, to, amount });
+              }
+              if (runLength === board[from].length && room >= runLength) {
+                options.push({ from, to, amount: runLength });
+              }
+            }
+          }
+
+          if (options.length === 0) break;
+          let choice = options[Math.floor(Math.random() * options.length)];
+          if (step > 0) {
+            const alternatives = options.filter(
+              (option) => !(option.from === lastMove.to && option.to === lastMove.from)
+            );
+            if (alternatives.length > 0) choice = alternatives[Math.floor(Math.random() * alternatives.length)];
+          }
+          for (let i = 0; i < choice.amount; i += 1) {
+            board[choice.to].push(board[choice.from].pop());
+          }
+          lastMove = choice;
+        }
+        if (board.every((tube) => tube.length === 0 ||
+          (tube.length === CAPACITY && tube.every((color) => color === tube[0])))) {
+          return makePuzzle();
+        }
+        return board;
+      }
+
+      let lastMove = null;
+
+      function isSolved() {
+        return tubes.every((tube) => tube.length === 0 ||
+          (tube.length === CAPACITY && tube.every((color) => color === tube[0])));
+      }
+
+      function render() {
+        boardElement.replaceChildren();
+        tubes.forEach((tube, tubeIndex) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = `tube${selectedTube === tubeIndex ? " selected" : ""}`;
+          button.setAttribute("aria-label", `Tube ${tubeIndex + 1}, ${tube.length} of ${CAPACITY} layers`);
+          button.setAttribute("aria-pressed", String(selectedTube === tubeIndex));
+          button.addEventListener("click", () => selectTube(tubeIndex));
+
+          for (let layer = 0; layer < CAPACITY; layer += 1) {
+            const color = tube[layer];
+            const segment = document.createElement("span");
+            segment.className = `layer${color ? "" : " empty"}`;
+            if (color) segment.style.backgroundColor = color;
+            button.append(segment);
+          }
+          const number = document.createElement("span");
+          number.className = "tube-number";
+          number.textContent = String(tubeIndex + 1);
+          button.append(number);
+          boardElement.append(button);
+        });
+        moveElement.textContent = String(moveCount);
+        undoButton.disabled = history.length === 0;
+      }
+
+      function setMessage(text, won = false) {
+        messageElement.textContent = text;
+        messageElement.classList.toggle("won", won);
+      }
+
+      function selectTube(index) {
+        if (hasWon) return;
+        if (selectedTube === null) {
+          if (tubes[index].length === 0) {
+            setMessage("Pick a tube with color in it first.");
+            return;
+          }
+          selectedTube = index;
+          setMessage("Now choose where to pour.");
+          render();
+          return;
+        }
+
+        if (selectedTube === index) {
+          selectedTube = null;
+          setMessage("Choose a tube to get started!");
+          render();
+          return;
+        }
+
+        const source = tubes[selectedTube];
+        const target = tubes[index];
+        const color = source[source.length - 1];
+        const targetColor = target[target.length - 1];
+        if (target.length < CAPACITY && (target.length === 0 || targetColor === color)) {
+          history.push({ tubes: copyTubes(tubes), moveCount });
+          const amount = Math.min(topRunLength(source), CAPACITY - target.length);
+          for (let i = 0; i < amount; i += 1) target.push(source.pop());
+          moveCount += 1;
+          selectedTube = null;
+          hasWon = isSolved();
+          setMessage(hasWon ? `Beautifully sorted in ${moveCount} moves! 🎉` : "Lovely pour! Keep going.");
+          if (hasWon) messageElement.classList.add("won");
+        } else {
+          if (target.length === CAPACITY) {
+            setMessage("That tube is full. Try another one.");
+          } else {
+            selectedTube = index;
+            setMessage("Match colors to pour!");
+          }
+        }
+        render();
+        if (hasWon) messageElement.classList.add("won");
+      }
+
+      function startNewPuzzle() {
+        lastMove = null;
+        tubes = makePuzzle();
+        initialTubes = copyTubes(tubes);
+        selectedTube = null;
+        moveCount = 0;
+        history = [];
+        hasWon = false;
+        setMessage("Choose a tube to get started!");
+        render();
+      }
+
+      undoButton.addEventListener("click", () => {
+        const previous = history.pop();
+        if (!previous) return;
+        tubes = previous.tubes;
+        moveCount = previous.moveCount;
+        selectedTube = null;
+        hasWon = false;
+        setMessage("Move undone. Keep sorting!");
+        render();
+      });
+
+      document.querySelector("#restart").addEventListener("click", () => {
+        tubes = copyTubes(initialTubes);
+        selectedTube = null;
+        moveCount = 0;
+        history = [];
+        hasWon = false;
+        setMessage("Puzzle reset. Choose a tube to get started!");
+        render();
+      });
+
+      document.querySelector("#new-game").addEventListener("click", startNewPuzzle);
+      startNewPuzzle();
+    })();
+  </script>
+</body>
+</html>
